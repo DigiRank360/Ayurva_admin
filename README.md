@@ -7,14 +7,14 @@
 cd backend
 npm start
 ```
-Server will run on: `http://localhost:3000`
+Server will run on: `http://localhost:5000`
 
 ### **2. Start Admin Dashboard**
 ```bash
 cd admin-dashboard
 npm run dev
 ```
-Dashboard will run on: `http://localhost:5173`
+Dashboard will run on: `http://localhost:3002`
 
 ---
 
@@ -23,7 +23,7 @@ Dashboard will run on: `http://localhost:5173`
 **First time setup - Create an admin user:**
 
 ```bash
-curl -X POST http://localhost:3000/api/users \
+curl -X POST http://localhost:5000/api/users \
   -H 'Content-Type: application/json' \
   -d '{
     "name": "Admin User",
@@ -34,7 +34,7 @@ curl -X POST http://localhost:3000/api/users \
 ```
 
 **Or use any REST client (Postman, Thunder Client, etc.):**
-- **URL:** `POST http://localhost:3000/api/users`
+- **URL:** `POST http://localhost:5000/api/users`
 - **Body:**
 ```json
 {
@@ -59,7 +59,7 @@ Once admin user is created, login with:
 ## ✅ Test Login
 
 ```bash
-curl -X POST http://localhost:3000/api/users/login \
+curl -X POST http://localhost:5000/api/users/login \
   -H 'Content-Type: application/json' \
   -d '{
     "email": "admin@example.com",
@@ -82,13 +82,13 @@ Expected response:
 
 ## 🌐 Access Dashboard
 
-1. Open browser: `http://localhost:5173`
-2. You'll be redirected to: `http://localhost:5173/login`
+1. Open browser: `http://localhost:3002`
+2. You'll be redirected to: `http://localhost:3002/login`
 3. Enter credentials:
    - Email: `admin@example.com`
    - Password: `admin123`
 4. Click "Login"
-5. You'll be redirected to: `http://localhost:5173/dashboard`
+5. You'll be redirected to: `http://localhost:3002/dashboard`
 
 ---
 
@@ -127,11 +127,11 @@ npm run dev
 ```
 
 ### **Login failing?**
-1. Make sure backend is running on port 3000
+1. Make sure backend is running on port 5000
 2. Create admin user (see above)
 3. Check `.env` in admin-dashboard:
    ```
-   VITE_API_URL=http://localhost:3000/api
+   VITE_API_URL=http://localhost:5000/api
    ```
 4. Clear browser cache and try again
 
@@ -167,12 +167,12 @@ cd backend && npm start
 cd admin-dashboard && npm run dev
 
 # Create admin
-curl -X POST http://localhost:3000/api/users \
+curl -X POST http://localhost:5000/api/users \
   -H 'Content-Type: application/json' \
   -d '{"name":"Admin","email":"admin@example.com","password":"admin123","isAdmin":true}'
 
 # Test login
-curl -X POST http://localhost:3000/api/users/login \
+curl -X POST http://localhost:5000/api/users/login \
   -H 'Content-Type: application/json' \
   -d '{"email":"admin@example.com","password":"admin123"}'
 ```
