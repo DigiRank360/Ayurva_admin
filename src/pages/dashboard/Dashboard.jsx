@@ -20,6 +20,7 @@ import {
     Activity,
     AlertTriangle,
     UserPlus
+    ,BookOpen
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
@@ -143,7 +144,16 @@ export default function Dashboard() {
                         Last updated: Just now
                     </p>
                 </div>
-                <div>
+                <div className="flex flex-wrap items-center gap-3">
+                    <a
+                        href="/AYUVAPRO_AFFILIATE_MLM_DASHBOARD_WORKFLOW_GUIDE.pdf"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-emerald-800 shadow-sm transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    >
+                        <BookOpen className="h-4 w-4" />
+                        Workflow guide (PDF)
+                    </a>
                     <select className="px-5 py-3 border-2 border-gray-200 rounded-xl text-sm font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent bg-white hover:bg-gray-50 transition-all shadow-sm">
                         <option>Last 7 days</option>
                         <option>Last 30 days</option>

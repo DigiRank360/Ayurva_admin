@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import api from '../lib/api';
-
-const AuthContext = createContext(null);
+import { AuthContext } from './authContextValue';
+import { getAdminLandingPath, hasAdminAccess } from '../lib/adminAccess';
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
@@ -22,12 +22,16 @@ export const AuthProvider = ({ children }) => {
 
     const login = async (email, password) => {
         try {
+            localStorage.removeItem('adminToken');
+            localStorage.removeItem('adminUser');
             const response = await api.post('/users/login', { email, password });
+            if (response.data.mfaRequired) {
+                return { success: false, mfaRequired: true, challengeToken: response.data.challengeToken };
+            }
             const { token, ...userData } = response.data;
 
-            // Check if user is admin
-            if (!userData.isAdmin) {
-                throw new Error('Unauthorized: Admin access required');
+            if (!hasAdminAccess(userData)) {
+                throw new Error('This account does not have an admin, affiliate manager, or finance role.');
             }
 
             localStorage.setItem('adminToken', token);
@@ -36,11 +40,54 @@ export const AuthProvider = ({ children }) => {
             setToken(token);
             setUser(userData);
 
-            return { success: true };
+            return { success: true, needsMfaSetup: !userData.mfaEnabled, destination: getAdminLandingPath(userData) };
         } catch (error) {
             return {
                 success: false,
                 error: error.response?.data?.message || error.message || 'Login failed'
+            };
+        }
+    };
+
+    const verifyMfaChallenge = async (challengeToken, code) => {
+        try {
+            const response = await api.post('/users/mfa/verify-challenge', { challengeToken, code });
+            const profileResponse = await api.get('/users/profile', {
+                headers: { Authorization: `Bearer ${response.data.token}` },
+            });
+            if (!hasAdminAccess(profileResponse.data)) throw new Error('This account does not have an authorized admin role.');
+            const userData = { ...profileResponse.data, mfaEnabled: true };
+            localStorage.setItem('adminToken', response.data.token);
+            localStorage.setItem('adminUser', JSON.stringify(userData));
+            setToken(response.data.token);
+            setUser(userData);
+            return { success: true, destination: getAdminLandingPath(userData) };
+        } catch (error) {
+            return {
+                success: false,
+                error: error.response?.data?.message || error.message || 'MFA verification failed',
+            };
+        }
+    };
+
+    const startMfaSetup = async () => {
+        const response = await api.post('/users/mfa/setup');
+        return response.data;
+    };
+
+    const confirmMfaSetup = async (code) => {
+        try {
+            const response = await api.post('/users/mfa/confirm', { code });
+            const userData = { ...user, mfaEnabled: true };
+            localStorage.setItem('adminToken', response.data.token);
+            localStorage.setItem('adminUser', JSON.stringify(userData));
+            setToken(response.data.token);
+            setUser(userData);
+            return { success: true, destination: getAdminLandingPath(userData) };
+        } catch (error) {
+            return {
+                success: false,
+                error: error.response?.data?.message || error.message || 'MFA setup could not be confirmed',
             };
         }
     };
@@ -67,6 +114,9 @@ export const AuthProvider = ({ children }) => {
         user,
         token,
         login,
+        verifyMfaChallenge,
+        startMfaSetup,
+        confirmMfaSetup,
         logout,
         updateUser,
         isAuthenticated: !!token && !!user,
@@ -74,12 +124,4 @@ export const AuthProvider = ({ children }) => {
     };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
-
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (!context) {
-        throw new Error('useAuth must be used within AuthProvider');
-    }
-    return context;
 };

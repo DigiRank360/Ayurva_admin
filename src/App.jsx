@@ -30,6 +30,14 @@ import Reports from './pages/reports/Reports';
 import Settings from './pages/settings/Settings';
 import MlmKycReview from './pages/mlm/MlmKycReview';
 import MlmPaymentReview from './pages/mlm/MlmPaymentReview';
+import AffiliatePackages from './pages/affiliate/AffiliatePackages';
+import AffiliateProgram from './pages/affiliate/AffiliateProgram';
+import AffiliateRiskReview from './pages/affiliate/AffiliateRiskReview';
+import AffiliateCommissionRules from './pages/affiliate/AffiliateCommissionRules';
+import AffiliateOperations from './pages/affiliate/AffiliateOperations';
+import AdminRoleBoundary from './components/AdminRoleBoundary';
+import { useAuth } from './context/useAuth';
+import { getAdminLandingPath } from './lib/adminAccess';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -39,6 +47,11 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+function AdminHome() {
+  const { user } = useAuth();
+  return <Navigate to={getAdminLandingPath(user)} replace />;
+}
 
 function App() {
   return (
@@ -52,9 +65,10 @@ function App() {
               element={
                 <PrivateRoute>
                   <Layout>
+                    <AdminRoleBoundary>
                     <Routes>
                       <Route path="/dashboard" element={<Dashboard />} />
-                      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                      <Route path="/" element={<AdminHome />} />
 
                       {/* Product Routes */}
                       <Route path="/products" element={<ProductList />} />
@@ -86,7 +100,13 @@ function App() {
                       <Route path="/settings" element={<Settings />} />
                       <Route path="/mlm-kyc" element={<MlmKycReview />} />
                       <Route path="/mlm-payments" element={<MlmPaymentReview />} />
+                      <Route path="/affiliate/packages" element={<AffiliatePackages />} />
+                      <Route path="/affiliate/program" element={<AffiliateProgram />} />
+                      <Route path="/affiliate/reviews" element={<AffiliateRiskReview />} />
+                      <Route path="/affiliate/commission-rules" element={<AffiliateCommissionRules />} />
+                      <Route path="/affiliate/operations" element={<AffiliateOperations />} />
                     </Routes>
+                    </AdminRoleBoundary>
                   </Layout>
                 </PrivateRoute>
               }

@@ -1,180 +1,62 @@
-# Admin Dashboard - Quick Start Guide
+# AyurvaPro Admin Dashboard
 
 ## 🚀 Running the Application
 
-### **1. Start Backend Server**
+Run each app from its own project directory:
+
+### **1. Start the backend**
 ```bash
-cd backend
+cd Ayurva_backend
 npm start
 ```
-Server will run on: `http://localhost:5000`
 
-### **2. Start Admin Dashboard**
+### **2. Start the admin dashboard**
 ```bash
-cd admin-dashboard
+cd Ayurva_admin
 npm run dev
 ```
-Dashboard will run on: `http://localhost:3002`
 
----
+Vite prints the actual local admin URL in the terminal. Configure `VITE_API_URL` in the admin app environment to point to the backend API. Do not copy production credentials into local files.
 
-## 👤 Create Admin User
+Admin identities must be provisioned through the organization's approved secure bootstrap process. Do not promote an account through a public registration endpoint or use sample/default credentials. Admin sign-in requires authenticator MFA; privileged affiliate and finance operations also require an MFA-verified session and the corresponding backend role.
 
-**First time setup - Create an admin user:**
+## Affiliate package catalogue
 
-```bash
-curl -X POST http://localhost:5000/api/users \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "name": "Admin User",
-    "email": "admin@example.com",
-    "password": "admin123",
-    "isAdmin": true
-  }'
-```
+Open **Affiliate Packages** to create package drafts from active product catalogue entries. Review and activate a version only after its business/compliance approval is documented.
 
-**Or use any REST client (Postman, Thunder Client, etc.):**
-- **URL:** `POST http://localhost:5000/api/users`
-- **Body:**
-```json
-{
-  "name": "Admin User",
-  "email": "admin@example.com",
-  "password": "admin123",
-  "isAdmin": true
-}
-```
+## Affiliate programme operations
 
----
+1. **Affiliate Programme**: enter an approved policy into a versioned draft, record the real approval references, then activate it. Enable customer enrollment only when the programme and its published documents are ready.
+2. **Affiliate Packages**: create and activate approved product package versions.
+3. **Affiliate Commission Rules**: finance-authorized staff create and activate approved commission rules after an active policy exists.
+4. **Affiliate Reviews**: authorized affiliate managers document risk decisions. Clearing risk does not replace payment, verified phone, current consent, or eligibility checks.
+5. **Affiliate KYC & Payouts**: finance-authorized staff review KYC documents and payout destinations, approve eligible commission transitions, and move payouts through request review, processing, and recorded settlement. Confirm a bank/provider reference before marking a payout paid; this dashboard records the transfer outcome and does not send money.
 
-## 🔐 Login Credentials
+The server checks required configuration and that an approval reference is present; it does not independently verify external legal/finance approvals. Use genuine approval references and do not invent policy values.
 
-Once admin user is created, login with:
+## Separate MLM operations
 
-- **Email:** `admin@example.com`
-- **Password:** `admin123`
-
----
-
-## ✅ Test Login
-
-```bash
-curl -X POST http://localhost:5000/api/users/login \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "email": "admin@example.com",
-    "password": "admin123"
-  }'
-```
-
-Expected response:
-```json
-{
-  "_id": "...",
-  "name": "Admin User",
-  "email": "admin@example.com",
-  "isAdmin": true,
-  "token": "eyJhbGc..."
-}
-```
-
----
-
-## 🌐 Access Dashboard
-
-1. Open browser: `http://localhost:3002`
-2. You'll be redirected to: `http://localhost:3002/login`
-3. Enter credentials:
-   - Email: `admin@example.com`
-   - Password: `admin123`
-4. Click "Login"
-5. You'll be redirected to: `http://localhost:3002/dashboard`
-
----
-
-## 📋 Available Menu Items
-
-Once logged in, you'll see the sidebar with:
-
-1. **Dashboard** - Overview with stats
-2. **Products** - (Coming Soon)
-3. **Categories** - (Coming Soon)
-4. **Orders** - (Coming Soon)
-5. **Users** - (Coming Soon)
-6. **Returns** - (Coming Soon)
-7. **Shipping** - (Coming Soon)
-8. **Banners** - (Coming Soon)
-9. **Offers** - (Coming Soon)
-10. **Reports** - (Coming Soon)
-11. **Settings** - (Coming Soon)
-
----
+Use **MLM Payments** to review captured MLM package payments and **MLM KYC** to review MLM member identity applications. MLM registration, member codes, payments and dashboard are separate from affiliate enrollment, Affiliate IDs, packages, and reviews.
 
 ## 🔧 Troubleshooting
 
 ### **Backend not starting?**
 ```bash
-cd backend
-npm install
+cd Ayurva_backend
 npm start
 ```
 
 ### **Frontend not starting?**
 ```bash
-cd admin-dashboard
-npm install
+cd Ayurva_admin
 npm run dev
 ```
 
 ### **Login failing?**
-1. Make sure backend is running on port 5000
-2. Create admin user (see above)
-3. Check `.env` in admin-dashboard:
+1. Make sure the backend is running.
+2. Check that the admin app points to the correct backend API:
    ```
    VITE_API_URL=http://localhost:5000/api
    ```
-4. Clear browser cache and try again
-
-### **CORS errors?**
-Backend already has CORS enabled. If issues persist, check backend logs.
-
----
-
-## 📊 Current Status
-
-**Module 1 Complete:**
-- ✅ Authentication
-- ✅ Protected Routes
-- ✅ Sidebar Navigation
-- ✅ Header with User Menu
-- ✅ Dashboard Overview
-
-**Next Modules:**
-- ⏳ Dashboard API Integration
-- ⏳ Product Management
-- ⏳ Order Management
-- ⏳ And more...
-
----
-
-## 🎯 Quick Commands
-
-```bash
-# Backend
-cd backend && npm start
-
-# Frontend
-cd admin-dashboard && npm run dev
-
-# Create admin
-curl -X POST http://localhost:5000/api/users \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"Admin","email":"admin@example.com","password":"admin123","isAdmin":true}'
-
-# Test login
-curl -X POST http://localhost:5000/api/users/login \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"admin@example.com","password":"admin123"}'
-```
-
-Happy coding! 🚀
+3. Complete the authenticator MFA challenge/setup.
+4. For a `403`, verify the required role and MFA session with the system administrator. A general admin login does not necessarily grant every finance/affiliate role.

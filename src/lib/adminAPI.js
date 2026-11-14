@@ -37,6 +37,106 @@ export const adminAPI = {
         const response = await api.get('/mlm/admin/package-payments', { params: { status } });
         return response.data;
     },
+    getAffiliatePackages: async () => {
+        const response = await api.get('/affiliate/admin/packages');
+        return response.data;
+    },
+    getAffiliateConfig: async () => {
+        const response = await api.get('/affiliate/admin/config');
+        return response.data;
+    },
+    getAffiliateConfigVersions: async () => {
+        const response = await api.get('/affiliate/admin/config/versions');
+        return response.data;
+    },
+    createAffiliateConfigDraft: async (payload) => {
+        const response = await api.post('/affiliate/admin/config/drafts', payload);
+        return response.data;
+    },
+    updateAffiliateConfigDraft: async ({ id, payload }) => {
+        const response = await api.patch(`/affiliate/admin/config/drafts/${id}`, payload);
+        return response.data;
+    },
+    activateAffiliateConfig: async (configId) => {
+        const response = await api.post(`/affiliate/admin/config/${configId}/activate`);
+        return response.data;
+    },
+    createAffiliatePackageDraft: async (payload) => {
+        const response = await api.post('/affiliate/admin/packages', payload);
+        return response.data;
+    },
+    activateAffiliatePackage: async (packageId) => {
+        const response = await api.post(`/affiliate/admin/packages/${packageId}/activate`);
+        return response.data;
+    },
+    getAffiliateRiskQueue: async () => {
+        const response = await api.get('/affiliate/admin/profiles/risk-review');
+        return response.data;
+    },
+    reviewAffiliateRisk: async ({ profileId, payload }) => {
+        const response = await api.post(`/affiliate/admin/profiles/${profileId}/risk-review`, payload);
+        return response.data;
+    },
+    getAffiliateCommissionRules: async () => {
+        const response = await api.get('/affiliate/admin/commission-rules');
+        return response.data;
+    },
+    createAffiliateCommissionRule: async (payload) => {
+        const response = await api.post('/affiliate/admin/commission-rules', payload);
+        return response.data;
+    },
+    activateAffiliateCommissionRule: async (ruleId) => {
+        const response = await api.post(`/affiliate/admin/commission-rules/${ruleId}/activate`);
+        return response.data;
+    },
+    getAffiliateKycQueue: async ({ page = 1, status } = {}) => {
+        const response = await api.get('/affiliate/admin/kyc', { params: { page, limit: 25, status } });
+        return response.data;
+    },
+    getAffiliateKycApplication: async (applicationId) => {
+        const response = await api.get(`/affiliate/admin/kyc/${applicationId}`);
+        return response.data;
+    },
+    downloadAffiliateKycDocument: async (documentId) => {
+        const response = await api.get(`/affiliate/admin/kyc/documents/${documentId}`, { responseType: 'blob' });
+        return response.data;
+    },
+    reviewAffiliateKyc: async ({ applicationId, payload }) => {
+        const response = await api.post(`/affiliate/admin/kyc/${applicationId}/review`, payload);
+        return response.data;
+    },
+    getAffiliateCommissionQueue: async ({ page = 1, status } = {}) => {
+        const response = await api.get('/affiliate/admin/commissions', { params: { page, limit: 25, status } });
+        return response.data;
+    },
+    reviewAffiliateCommission: async ({ commissionId, payload }) => {
+        const response = await api.post(`/affiliate/admin/commissions/${commissionId}/review`, payload);
+        return response.data;
+    },
+    getAffiliatePayoutQueue: async ({ page = 1, status } = {}) => {
+        const response = await api.get('/affiliate/admin/payouts', { params: { page, limit: 25, status } });
+        return response.data;
+    },
+    reviewAffiliatePayout: async ({ payoutId, payload }) => {
+        const response = await api.post(`/affiliate/admin/payouts/${payoutId}/review`, payload);
+        return response.data;
+    },
+    processAffiliatePayout: async (payoutId) => {
+        const response = await api.post(`/affiliate/admin/payouts/${payoutId}/process`);
+        return response.data;
+    },
+    settleAffiliatePayout: async ({ payoutId, payload }) => {
+        const response = await api.post(`/affiliate/admin/payouts/${payoutId}/settle`, payload);
+        return response.data;
+    },
+    getAffiliatePayoutMethodQueue: async ({ page = 1 } = {}) => {
+        const response = await api.get('/affiliate/admin/payout-methods', { params: { page, limit: 25 } });
+        return response.data;
+    },
+    reviewAffiliatePayoutMethod: async ({ methodId, payload }) => {
+        const response = await api.post(`/affiliate/admin/payout-methods/${methodId}/review`, payload);
+        return response.data;
+    },
     reviewMlmPackagePayment: async (paymentId, payload) => {
         const response = await api.put(`/mlm/admin/package-payments/${paymentId}/review`, payload);
         return response.data;

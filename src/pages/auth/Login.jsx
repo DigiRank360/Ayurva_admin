@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,45 +18,88 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const [challengeToken, setChallengeToken] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
+  const [setupRequired, setSetupRequired] = useState(false);
+  const [setupInfo, setSetupInfo] = useState(null);
+  const [errorMessage, setErrorMessage] = useState("");
+  const { login, verifyMfaChallenge, startMfaSetup, confirmMfaSetup } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setErrorMessage("");
 
     const result = await login(email, password);
 
-    if (result.success) {
+    if (result.mfaRequired) {
+      setChallengeToken(result.challengeToken);
+    } else if (result.success && result.needsMfaSetup) {
+      setSetupRequired(true);
+    } else if (result.success) {
       toast({
         title: "Login Successful",
         description: "Welcome back to Ayurva PRO Wellness Admin",
       });
-      navigate("/dashboard");
+      navigate(result.destination);
     } else {
-      toast({
-        title: "Login Failed",
-        description: result.error,
-        variant: "destructive",
-      });
+      setErrorMessage(result.error || "Login failed");
     }
 
     setLoading(false);
   };
+
+  const handleMfaChallenge = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setErrorMessage("");
+    const result = await verifyMfaChallenge(challengeToken, mfaCode);
+    if (result.success) navigate(result.destination);
+    else setErrorMessage(result.error);
+    setLoading(false);
+  };
+
+  const handleStartMfaSetup = async () => {
+    setLoading(true);
+    setErrorMessage("");
+    try {
+      setSetupInfo(await startMfaSetup());
+    } catch (error) {
+      setErrorMessage(error.response?.data?.message || error.message || "MFA setup could not be started.");
+    }
+    setLoading(false);
+  };
+
+  const handleConfirmMfaSetup = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setErrorMessage("");
+    const result = await confirmMfaSetup(mfaCode);
+    if (result.success) navigate(result.destination);
+    else setErrorMessage(result.error);
+    setLoading(false);
+  };
+
+  const mfaStep = Boolean(challengeToken || setupRequired);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
           <div className="flex items-center justify-center mb-4"></div>
-          <CardTitle className="text-2xl text-center">Admin Login</CardTitle>
+          <CardTitle className="text-2xl text-center">Admin &amp; Programme Operations</CardTitle>
           <CardDescription className="text-center">
-            Enter your credentials to access the dashboard
+            {challengeToken
+              ? "Enter the current code from your authenticator app"
+              : setupRequired
+                ? "Set up an authenticator before using privileged admin features"
+                : "Sign in with an authorized admin, affiliate manager, or finance account"}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          {!mfaStep && <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -94,7 +137,44 @@ export default function Login() {
                 </>
               )}
             </Button>
-          </form>
+          </form>}
+          {challengeToken && <form onSubmit={handleMfaChallenge} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="mfaCode">Authenticator code</Label>
+              <Input id="mfaCode" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} required disabled={loading} />
+            </div>
+            <Button type="submit" className="w-full" disabled={loading || mfaCode.length !== 6}>
+              {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Verifying…</> : "Verify and continue"}
+            </Button>
+          </form>}
+          {setupRequired && <div className="space-y-4">
+            {!setupInfo ? <Button type="button" className="w-full" onClick={handleStartMfaSetup} disabled={loading}>
+              {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Preparing…</> : "Set up authenticator"}
+            </Button> : <>
+              <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                <p>Scan the setup link or enter the key manually in your authenticator app. Keep this key private.</p>
+                <a className="break-all font-medium underline" href={setupInfo.otpauthUrl}>Open authenticator setup link</a>
+                <p className="break-all font-mono text-xs">{setupInfo.secret}</p>
+              </div>
+              <form onSubmit={handleConfirmMfaSetup} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="setupCode">6-digit authenticator code</Label>
+                  <Input id="setupCode" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} required disabled={loading} />
+                </div>
+                <Button type="submit" className="w-full" disabled={loading || mfaCode.length !== 6}>
+                  {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Confirming…</> : "Confirm MFA and continue"}
+                </Button>
+              </form>
+            </>}
+          </div>}
+          {mfaStep && <button type="button" className="w-full text-sm text-gray-600 underline underline-offset-4" onClick={() => {
+            setChallengeToken("");
+            setMfaCode("");
+            setSetupRequired(false);
+            setSetupInfo(null);
+            setErrorMessage("");
+          }}>Back to sign in</button>}
+          {errorMessage && <p className="mt-4 text-sm text-red-600" role="alert">{errorMessage}</p>}
           {/* <div className="mt-4 text-center text-sm text-gray-500">
                         Demo: admin@example.com / admin123
                     </div> */}

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/context/useAuth';
 import {
     LayoutDashboard,
     Package,
@@ -19,10 +20,17 @@ import {
     Sparkles,
     ShieldCheck,
     BadgeIndianRupee,
+    PackageSearch,
+    Settings2,
+    UserRoundCheck,
+    ClipboardCheck,
 } from 'lucide-react';
 
 export default function Sidebar({ onClose }) {
     const location = useLocation();
+    const { user } = useAuth();
+    const roles = new Set(user?.roles || []);
+    const isAdmin = Boolean(user?.isAdmin);
 
     const menuItems = [
         { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, color: 'from-blue-500 to-cyan-500' },
@@ -32,6 +40,11 @@ export default function Sidebar({ onClose }) {
         { name: 'Users', path: '/users', icon: Users, color: 'from-indigo-500 to-purple-500' },
         { name: 'MLM KYC', path: '/mlm-kyc', icon: ShieldCheck, color: 'from-emerald-500 to-teal-500' },
         { name: 'MLM Payments', path: '/mlm-payments', icon: BadgeIndianRupee, color: 'from-amber-500 to-orange-500' },
+        { name: 'Affiliate Packages', path: '/affiliate/packages', icon: PackageSearch, color: 'from-emerald-500 to-green-500' },
+        { name: 'Affiliate Programme', path: '/affiliate/program', icon: Settings2, color: 'from-teal-500 to-emerald-500' },
+        { name: 'Affiliate Reviews', path: '/affiliate/reviews', icon: UserRoundCheck, color: 'from-amber-500 to-emerald-500' },
+        { name: 'Affiliate Commission Rules', path: '/affiliate/commission-rules', icon: BadgeIndianRupee, color: 'from-emerald-500 to-teal-500' },
+        { name: 'Affiliate KYC & Payouts', path: '/affiliate/operations', icon: ClipboardCheck, color: 'from-cyan-500 to-emerald-500' },
         { name: 'Returns', path: '/returns', icon: RefreshCw, color: 'from-yellow-500 to-orange-500' },
         { name: 'Shipping', path: '/shipping', icon: Truck, color: 'from-teal-500 to-cyan-500' },
         { name: 'Banners', path: '/banners', icon: Image, color: 'from-pink-500 to-rose-500' },
@@ -39,6 +52,13 @@ export default function Sidebar({ onClose }) {
         { name: 'Reports', path: '/reports', icon: BarChart3, color: 'from-violet-500 to-purple-500' },
         { name: 'Settings', path: '/settings', icon: Settings, color: 'from-gray-500 to-slate-500' },
     ];
+    const visibleItems = menuItems.filter((item) => {
+        if (isAdmin) return true;
+        if (item.path === '/affiliate/commission-rules') return roles.has('finance_operator') || roles.has('super_admin');
+        if (item.path === '/affiliate/operations') return roles.has('affiliate_manager') || roles.has('finance_operator') || roles.has('super_admin');
+        if (['/affiliate/program', '/affiliate/packages', '/affiliate/reviews'].includes(item.path)) return roles.has('affiliate_manager') || roles.has('super_admin');
+        return false;
+    });
 
     const isActive = (path) => {
         if (path === '/dashboard') return location.pathname === path;
@@ -81,7 +101,7 @@ export default function Sidebar({ onClose }) {
 
             {/* Navigation Menu with Premium Effects */}
             <nav className="flex-1 overflow-y-auto px-3 py-6 space-y-1.5 h-[calc(100vh-200px)] scrollbar-thin scrollbar-thumb-purple-500/50 scrollbar-track-transparent">
-                {menuItems.map((item) => {
+                {visibleItems.map((item) => {
                     const Icon = item.icon;
                     const active = isActive(item.path);
 
