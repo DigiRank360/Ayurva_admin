@@ -1,4 +1,10 @@
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const isLocalHost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
+const apiOrigin = window.location.hostname === 'admin.ayuvapro.com'
+    ? 'https://ayuvapro.com'
+    : window.location.origin;
+
+export const API_URL = import.meta.env.VITE_API_URL
+    || (isLocalHost ? 'http://localhost:5000/api' : `${apiOrigin}/api`);
 
 export const ORDER_STATUS = {
     PENDING: 'Pending',

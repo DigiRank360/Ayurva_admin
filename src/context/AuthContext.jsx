@@ -24,9 +24,14 @@ export const AuthProvider = ({ children }) => {
         try {
             localStorage.removeItem('adminToken');
             localStorage.removeItem('adminUser');
-            const response = await api.post('/users/login', { email, password });
+            setToken(null);
+            setUser(null);
+            const response = await api.post('/users/login', { identifier: email, password });
             if (response.data.mfaRequired) {
                 return { success: false, mfaRequired: true, challengeToken: response.data.challengeToken };
+            }
+            if (response.data.mfaSetupRequired) {
+                return { success: false, mfaSetupRequired: true, setupToken: response.data.setupToken };
             }
             const { token, ...userData } = response.data;
 
@@ -70,15 +75,23 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const startMfaSetup = async () => {
-        const response = await api.post('/users/mfa/setup');
+    const startMfaSetup = async (setupToken) => {
+        const response = await api.post('/users/mfa/setup', {}, {
+            headers: { Authorization: `Bearer ${setupToken}` },
+        });
         return response.data;
     };
 
-    const confirmMfaSetup = async (code) => {
+    const confirmMfaSetup = async (code, setupToken) => {
         try {
-            const response = await api.post('/users/mfa/confirm', { code });
-            const userData = { ...user, mfaEnabled: true };
+            const response = await api.post('/users/mfa/confirm', { code }, {
+                headers: { Authorization: `Bearer ${setupToken}` },
+            });
+            const profileResponse = await api.get('/users/profile', {
+                headers: { Authorization: `Bearer ${response.data.token}` },
+            });
+            if (!hasAdminAccess(profileResponse.data)) throw new Error('This account does not have an authorized admin role.');
+            const userData = { ...profileResponse.data, mfaEnabled: true };
             localStorage.setItem('adminToken', response.data.token);
             localStorage.setItem('adminUser', JSON.stringify(userData));
             setToken(response.data.token);

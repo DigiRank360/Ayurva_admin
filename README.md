@@ -16,9 +16,9 @@ cd Ayurva_admin
 npm run dev
 ```
 
-Vite prints the actual local admin URL in the terminal. Configure `VITE_API_URL` in the admin app environment to point to the backend API. Do not copy production credentials into local files.
+Vite prints the actual local admin URL in the terminal. The local API default is `http://localhost:5000/api`, matching the backend's configured port in this workspace. On `admin.ayuvapro.com`, the API default is `https://ayuvapro.com/api`; other deployed admin domains default to their own `/api` path. Set `VITE_API_URL` if the backend is hosted at another address. Do not copy production credentials into local files.
 
-Admin identities must be provisioned through the organization's approved secure bootstrap process. Do not promote an account through a public registration endpoint or use sample/default credentials. Admin sign-in requires authenticator MFA; privileged affiliate and finance operations also require an MFA-verified session and the corresponding backend role.
+Admin identities must be provisioned through the organization's approved secure bootstrap process. Do not promote an account through a public registration endpoint or use sample/default credentials. Sign in with the registered email or phone and password. On first sign-in, the login page displays an authenticator QR code; confirm its six-digit code before the dashboard opens. Later sign-ins require a fresh authenticator code. The backend must have `KYC_ENCRYPTION_KEY` configured to store MFA secrets securely. Privileged affiliate and finance operations also require an MFA-verified session and the corresponding backend role.
 
 ## Affiliate package catalogue
 

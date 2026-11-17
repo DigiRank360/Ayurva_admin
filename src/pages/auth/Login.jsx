@@ -12,13 +12,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
-import { LogIn, Loader2 } from "lucide-react";
+import { Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [challengeToken, setChallengeToken] = useState("");
+  const [setupToken, setSetupToken] = useState("");
   const [mfaCode, setMfaCode] = useState("");
   const [setupRequired, setSetupRequired] = useState(false);
   const [setupInfo, setSetupInfo] = useState(null);
@@ -36,6 +39,14 @@ export default function Login() {
 
     if (result.mfaRequired) {
       setChallengeToken(result.challengeToken);
+    } else if (result.mfaSetupRequired) {
+      setSetupToken(result.setupToken);
+      setSetupRequired(true);
+      try {
+        setSetupInfo(await startMfaSetup(result.setupToken));
+      } catch (error) {
+        setErrorMessage(error.response?.data?.message || error.message || "MFA setup could not be started.");
+      }
     } else if (result.success && result.needsMfaSetup) {
       setSetupRequired(true);
     } else if (result.success) {
@@ -65,7 +76,7 @@ export default function Login() {
     setLoading(true);
     setErrorMessage("");
     try {
-      setSetupInfo(await startMfaSetup());
+      setSetupInfo(await startMfaSetup(setupToken));
     } catch (error) {
       setErrorMessage(error.response?.data?.message || error.message || "MFA setup could not be started.");
     }
@@ -76,7 +87,7 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
     setErrorMessage("");
-    const result = await confirmMfaSetup(mfaCode);
+    const result = await confirmMfaSetup(mfaCode, setupToken);
     if (result.success) navigate(result.destination);
     else setErrorMessage(result.error);
     setLoading(false);
@@ -101,10 +112,11 @@ export default function Login() {
         <CardContent>
           {!mfaStep && <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Admin ID (email or phone)</Label>
               <Input
                 id="email"
-                type="email"
+                type="text"
+                autoComplete="username"
                 placeholder="admin@ayurvapro.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -114,15 +126,29 @@ export default function Login() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                disabled={loading}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  className="pr-10"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  disabled={loading}
+                />
+                <button
+                  type="button"
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500 hover:text-gray-800"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  disabled={loading}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? (
@@ -152,7 +178,10 @@ export default function Login() {
               {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Preparing…</> : "Set up authenticator"}
             </Button> : <>
               <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                <p>Scan the setup link or enter the key manually in your authenticator app. Keep this key private.</p>
+                <p>Scan this QR code with your authenticator app, or enter the key manually. Keep this key private.</p>
+                <div className="flex justify-center rounded-md bg-white p-3">
+                  <QRCodeSVG value={setupInfo.otpauthUrl} size={192} level="M" includeMargin />
+                </div>
                 <a className="break-all font-medium underline" href={setupInfo.otpauthUrl}>Open authenticator setup link</a>
                 <p className="break-all font-mono text-xs">{setupInfo.secret}</p>
               </div>
@@ -169,6 +198,7 @@ export default function Login() {
           </div>}
           {mfaStep && <button type="button" className="w-full text-sm text-gray-600 underline underline-offset-4" onClick={() => {
             setChallengeToken("");
+            setSetupToken("");
             setMfaCode("");
             setSetupRequired(false);
             setSetupInfo(null);
