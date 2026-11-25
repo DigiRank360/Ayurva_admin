@@ -15,7 +15,7 @@ export default function AdminRoleBoundary({ children }) {
     const financeOperator = roles.has('finance_operator') || roles.has('super_admin');
     const hasAccess = (path.startsWith('/affiliate/commission-rules') && financeOperator)
         || (path.startsWith('/affiliate/operations') && (affiliateManager || financeOperator))
-        || (['/affiliate/program', '/affiliate/packages', '/affiliate/reviews'].some((prefix) => path.startsWith(prefix)) && affiliateManager);
+        || (['/affiliate/program', '/affiliate/packages', '/affiliate/reviews', '/affiliate/videos'].some((prefix) => path.startsWith(prefix)) && affiliateManager);
 
     if (hasAccess) return children;
 

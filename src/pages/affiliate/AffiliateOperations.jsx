@@ -11,7 +11,7 @@ const money = (amount) => new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
     maximumFractionDigits: 2,
-}).format(Number(amount) || 0);
+}).format(Number(amount?.$numberDecimal ?? amount) || 0);
 
 const date = (value) => value ? new Date(value).toLocaleString() : '—';
 const errorMessage = (error) => error?.response?.data?.message || error?.message || 'The requested operation failed.';
@@ -43,6 +43,7 @@ export default function AffiliateOperations() {
     const canFinance = isAdmin || roles.has('finance_operator') || roles.has('super_admin');
     const [kycPage, setKycPage] = useState(1);
     const [commissionPage, setCommissionPage] = useState(1);
+    const [videoRewardPage, setVideoRewardPage] = useState(1);
     const [payoutPage, setPayoutPage] = useState(1);
     const [methodPage, setMethodPage] = useState(1);
     const [selectedKyc, setSelectedKyc] = useState('');
@@ -65,6 +66,11 @@ export default function AffiliateOperations() {
         queryFn: () => adminAPI.getAffiliateCommissionQueue({ page: commissionPage }),
         enabled: canManage || canFinance,
     });
+    const videoRewardQuery = useQuery({
+        queryKey: ['affiliateVideoRewardQueue', videoRewardPage],
+        queryFn: () => adminAPI.getAffiliateVideoRewardQueue({ page: videoRewardPage }),
+        enabled: canManage,
+    });
     const payoutQuery = useQuery({
         queryKey: ['affiliatePayoutQueue', payoutPage],
         queryFn: () => adminAPI.getAffiliatePayoutQueue({ page: payoutPage }),
@@ -80,6 +86,7 @@ export default function AffiliateOperations() {
         mutationFn: async ({ action, ...params }) => {
             if (action === 'kyc') return adminAPI.reviewAffiliateKyc(params);
             if (action === 'commission') return adminAPI.reviewAffiliateCommission(params);
+            if (action === 'video-reward') return adminAPI.reviewAffiliateVideoReward(params);
             if (action === 'payout-review') return adminAPI.reviewAffiliatePayout(params);
             if (action === 'payout-process') return adminAPI.processAffiliatePayout(params.payoutId);
             if (action === 'payout-settle') return adminAPI.settleAffiliatePayout(params);
@@ -89,6 +96,7 @@ export default function AffiliateOperations() {
             queryClient.invalidateQueries({ queryKey: ['affiliateKycQueue'] });
             queryClient.invalidateQueries({ queryKey: ['affiliateKycApplication'] });
             queryClient.invalidateQueries({ queryKey: ['affiliateCommissionQueue'] });
+            queryClient.invalidateQueries({ queryKey: ['affiliateVideoRewardQueue'] });
             queryClient.invalidateQueries({ queryKey: ['affiliatePayoutQueue'] });
             queryClient.invalidateQueries({ queryKey: ['affiliatePayoutMethodQueue'] });
         },
@@ -164,6 +172,31 @@ export default function AffiliateOperations() {
                     </div>;
                 })}
                 {!commissionQuery.isLoading && !commissionQuery.error && <QueuePager page={commissionPage} total={commissionQuery.data?.total} onChange={setCommissionPage} />}
+            </CardContent>
+        </Card>}
+
+        {canManage && <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-3 border-b">
+                <CardTitle className="flex items-center gap-2 text-lg"><BadgeIndianRupee className="h-5 w-5 text-emerald-700" />Video campaign rewards</CardTitle>
+                <Button variant="outline" size="sm" onClick={() => videoRewardQuery.refetch()}>Refresh queue</Button>
+            </CardHeader>
+            <CardContent className="p-0">
+                <QueueMessage query={videoRewardQuery} empty="No new-video campaign rewards are waiting for review." />
+                {(videoRewardQuery.data?.items || []).map((item) => {
+                    const reason = (reasons[`video-reward-${item._id}`] || '').trim();
+                    return <div key={item._id} className="grid gap-3 border-b p-4 lg:grid-cols-[1fr_auto] lg:items-center">
+                        <div className="text-sm">
+                            <p className="font-semibold">{item.affiliate?.affiliateId || 'Affiliate'} · {item.videoCampaign?.name || 'Video campaign'} · {money(item.rewardAmount)}</p>
+                            <p className="mt-1 text-gray-500">Watch {item.watchSeconds || 0}s · Submitted {date(item.eventAt)}</p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            {reasonInput(`video-reward-${item._id}`, 'Rejection reason (required)')}
+                            <Button size="sm" disabled={actionMutation.isPending} onClick={() => actionMutation.mutate({ action: 'video-reward', eventId: item._id, payload: { decision: 'APPROVED' } })}>Approve reward</Button>
+                            <Button size="sm" variant="destructive" disabled={reason.length < 5 || actionMutation.isPending} onClick={() => actionMutation.mutate({ action: 'video-reward', eventId: item._id, payload: { decision: 'REJECTED', reason } })}>Reject</Button>
+                        </div>
+                    </div>;
+                })}
+                {!videoRewardQuery.isLoading && !videoRewardQuery.error && <QueuePager page={videoRewardPage} total={videoRewardQuery.data?.total} onChange={setVideoRewardPage} />}
             </CardContent>
         </Card>}
 

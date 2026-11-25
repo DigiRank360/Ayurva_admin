@@ -24,6 +24,7 @@ import {
     Settings2,
     UserRoundCheck,
     ClipboardCheck,
+    Video,
 } from 'lucide-react';
 
 export default function Sidebar({ onClose }) {
@@ -42,6 +43,7 @@ export default function Sidebar({ onClose }) {
         { name: 'MLM Payments', path: '/mlm-payments', icon: BadgeIndianRupee, color: 'from-amber-500 to-orange-500' },
         { name: 'Affiliate Packages', path: '/affiliate/packages', icon: PackageSearch, color: 'from-emerald-500 to-green-500' },
         { name: 'Affiliate Programme', path: '/affiliate/program', icon: Settings2, color: 'from-teal-500 to-emerald-500' },
+        { name: 'Affiliate Videos', path: '/affiliate/videos', icon: Video, color: 'from-emerald-500 to-cyan-500' },
         { name: 'Affiliate Reviews', path: '/affiliate/reviews', icon: UserRoundCheck, color: 'from-amber-500 to-emerald-500' },
         { name: 'Affiliate Commission Rules', path: '/affiliate/commission-rules', icon: BadgeIndianRupee, color: 'from-emerald-500 to-teal-500' },
         { name: 'Affiliate KYC & Payouts', path: '/affiliate/operations', icon: ClipboardCheck, color: 'from-cyan-500 to-emerald-500' },
@@ -56,7 +58,7 @@ export default function Sidebar({ onClose }) {
         if (isAdmin) return true;
         if (item.path === '/affiliate/commission-rules') return roles.has('finance_operator') || roles.has('super_admin');
         if (item.path === '/affiliate/operations') return roles.has('affiliate_manager') || roles.has('finance_operator') || roles.has('super_admin');
-        if (['/affiliate/program', '/affiliate/packages', '/affiliate/reviews'].includes(item.path)) return roles.has('affiliate_manager') || roles.has('super_admin');
+        if (['/affiliate/program', '/affiliate/packages', '/affiliate/reviews', '/affiliate/videos'].includes(item.path)) return roles.has('affiliate_manager') || roles.has('super_admin');
         return false;
     });
 

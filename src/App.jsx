@@ -35,6 +35,7 @@ import AffiliateProgram from './pages/affiliate/AffiliateProgram';
 import AffiliateRiskReview from './pages/affiliate/AffiliateRiskReview';
 import AffiliateCommissionRules from './pages/affiliate/AffiliateCommissionRules';
 import AffiliateOperations from './pages/affiliate/AffiliateOperations';
+import AffiliateVideos from './pages/affiliate/AffiliateVideos';
 import AdminRoleBoundary from './components/AdminRoleBoundary';
 import { useAuth } from './context/useAuth';
 import { getAdminLandingPath } from './lib/adminAccess';
@@ -105,6 +106,7 @@ function App() {
                       <Route path="/affiliate/reviews" element={<AffiliateRiskReview />} />
                       <Route path="/affiliate/commission-rules" element={<AffiliateCommissionRules />} />
                       <Route path="/affiliate/operations" element={<AffiliateOperations />} />
+                      <Route path="/affiliate/videos" element={<AffiliateVideos />} />
                     </Routes>
                     </AdminRoleBoundary>
                   </Layout>

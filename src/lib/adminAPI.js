@@ -1,6 +1,14 @@
 import api from '@/lib/api';
 
 export const adminAPI = {
+    getAffiliateVideos: async () => (await api.get('/admin/affiliate-videos')).data,
+    getAffiliateVideoUploadSignature: async () => (await api.post('/admin/affiliate-videos/upload-signature')).data,
+    createAffiliateVideo: async (payload) => (await api.post('/admin/affiliate-videos', payload)).data,
+    updateAffiliateVideo: async (id, payload) => (await api.put(`/admin/affiliate-videos/${id}`, payload)).data,
+    deactivateAffiliateVideo: async (id, changeReason) => (await api.delete(`/admin/affiliate-videos/${id}`, { data: { changeReason } })).data,
+    getAffiliateVideoCampaigns: async () => (await api.get('/admin/affiliate-video-campaigns')).data,
+    createAffiliateVideoCampaign: async (payload) => (await api.post('/admin/affiliate-video-campaigns', payload)).data,
+    updateAffiliateVideoCampaign: async (id, payload) => (await api.put(`/admin/affiliate-video-campaigns/${id}`, payload)).data,
     getDashboardStats: async () => {
         const response = await api.get('/admin/dashboard');
         return response.data;
@@ -111,6 +119,14 @@ export const adminAPI = {
     },
     reviewAffiliateCommission: async ({ commissionId, payload }) => {
         const response = await api.post(`/affiliate/admin/commissions/${commissionId}/review`, payload);
+        return response.data;
+    },
+    getAffiliateVideoRewardQueue: async ({ page = 1 } = {}) => {
+        const response = await api.get('/affiliate/admin/video-rewards', { params: { page, limit: 25 } });
+        return response.data;
+    },
+    reviewAffiliateVideoReward: async ({ eventId, payload }) => {
+        const response = await api.post(`/affiliate/admin/video-rewards/${eventId}/review`, payload);
         return response.data;
     },
     getAffiliatePayoutQueue: async ({ page = 1, status } = {}) => {
