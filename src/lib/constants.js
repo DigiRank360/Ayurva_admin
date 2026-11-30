@@ -4,7 +4,10 @@ const apiOrigin = window.location.hostname === 'admin.ayuvapro.com'
     : window.location.origin;
 
 export const API_URL = import.meta.env.VITE_API_URL
-    || (isLocalHost ? 'http://localhost:5000/api' : `${apiOrigin}/api`);
+    || (isLocalHost ? 'http://localhost:5002/api' : `${apiOrigin}/api`);
+
+export const AFFILIATE_API_URL = import.meta.env.VITE_AFFILIATE_API_URL
+    || (isLocalHost ? 'http://localhost:5001/api' : API_URL);
 
 export const ORDER_STATUS = {
     PENDING: 'Pending',

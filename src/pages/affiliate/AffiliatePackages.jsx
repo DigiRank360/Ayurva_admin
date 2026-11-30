@@ -24,11 +24,19 @@ const newItem = () => ({ product: '', quantity: '1' });
 const inr = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(value || 0));
 const EMPTY_PRODUCTS = [];
 
+const toDecimal = (value) => {
+    if (!value) return 0;
+    if (typeof value === 'number') return value;
+    if (typeof value === 'string') return parseFloat(value);
+    if (value?.$numberDecimal) return parseFloat(value.$numberDecimal);
+    return 0;
+};
 export default function AffiliatePackages() {
     const queryClient = useQueryClient();
     const { toast } = useToast();
     const [form, setForm] = useState(initialForm);
     const [items, setItems] = useState([newItem()]);
+    const [deactivation, setDeactivation] = useState({ packageId: '', reason: '' });
     const { data: packages = [], isLoading, error: packagesError } = useQuery({
         queryKey: ['affiliatePackages'],
         queryFn: adminAPI.getAffiliatePackages,
@@ -63,10 +71,23 @@ export default function AffiliatePackages() {
         mutationFn: adminAPI.activateAffiliatePackage,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['affiliatePackages'] });
-            toast({ title: 'Package activated', description: 'This version is now available to eligible affiliate applicants.' });
+            toast({ title: 'Package activated', description: 'This version is now available to approved applicants.' });
         },
         onError: (error) => toast({
             title: 'Could not activate package',
+            description: error.response?.data?.message || error.message || 'Please try again.',
+            variant: 'destructive',
+        }),
+    });
+    const deactivatePackage = useMutation({
+        mutationFn: ({ packageId, reason }) => adminAPI.deactivateAffiliatePackage(packageId, reason),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['affiliatePackages'] });
+            setDeactivation({ packageId: '', reason: '' });
+            toast({ title: 'Package deactivated', description: 'It is no longer available for new purchases.' });
+        },
+        onError: (error) => toast({
+            title: 'Could not deactivate package',
             description: error.response?.data?.message || error.message || 'Please try again.',
             variant: 'destructive',
         }),
@@ -108,7 +129,7 @@ export default function AffiliatePackages() {
 
             <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
-                <p><strong>Approval required:</strong> Chunk 3 lists package pricing, product quantities, support entitlements and reward rules as approval-gated. Draft creation does not publish a package. Activate a version only after the actual business/compliance approval is documented; package activation makes that version available to eligible applicants.</p>
+                <p>Packages start as drafts. Activate a version when it is ready; approved applicants will then see it in their Affiliate dashboard. Deactivation stops new purchases without changing existing orders.</p>
             </div>
 
             <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
@@ -117,11 +138,36 @@ export default function AffiliatePackages() {
                     <div><h2 className="font-semibold text-gray-900">Create package draft</h2><p className="text-xs text-gray-500">Offer price is calculated from selected product-master prices and quantities.</p></div>
                 </div>
                 {productsError && <p className="mb-4 text-sm text-red-700" role="alert">{productsError.response?.data?.message || productsError.message}</p>}
+                
+                <div className="mb-5 grid gap-3 rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50 p-4">
+                    <div>
+                        <h3 className="text-sm font-semibold text-gray-900">Package Tier Guidelines</h3>
+                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                            <div className="rounded-lg border border-blue-200 bg-white p-3">
+                                <p className="text-xs font-semibold text-blue-700">🥈 SILVER PACKAGE</p>
+                                <p className="mt-1 text-xs text-gray-600">1-Month Wellness Starter</p>
+                                <p className="mt-2 text-xs text-gray-700"><strong>Slot Configuration:</strong> 1×1×1</p>
+                                <p className="text-xs text-gray-500 mt-1">• 1× Ayuva Fiber</p>
+                                <p className="text-xs text-gray-500">• 1× Nabhi Oil</p>
+                                <p className="text-xs text-gray-500">• 1× Ayuva Shots</p>
+                            </div>
+                            <div className="rounded-lg border border-amber-200 bg-white p-3">
+                                <p className="text-xs font-semibold text-amber-700">🏆 GOLD PACKAGE</p>
+                                <p className="mt-1 text-xs text-gray-600">3-Month Wellness Combo</p>
+                                <p className="mt-2 text-xs text-gray-700"><strong>Slot Configuration:</strong> 3×3×3</p>
+                                <p className="text-xs text-gray-500 mt-1">• 3× Ayuva Fiber</p>
+                                <p className="text-xs text-gray-500">• 3× Nabhi Oil</p>
+                                <p className="text-xs text-gray-500">• 3× Ayuva Shots</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <form className="space-y-5" onSubmit={submit}>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <label className="grid gap-1 text-sm font-medium text-gray-700">Package tier
                             <select className="h-10 rounded-md border border-gray-300 bg-white px-3" value={form.code} onChange={(event) => updateForm('code', event.target.value)}>
-                                <option value="SILVER">Silver</option><option value="GOLD">Gold</option>
+                                <option value="SILVER">🥈 Silver (1-Month)</option><option value="GOLD">🏆 Gold (3-Month)</option>
                             </select>
                         </label>
                         <label className="grid gap-1 text-sm font-medium text-gray-700">Display name
@@ -188,12 +234,44 @@ export default function AffiliatePackages() {
                         : packages.length ? <div className="divide-y divide-gray-100">
                             {packages.map((item) => (
                                 <article key={item._id} className="flex flex-wrap items-start justify-between gap-4 p-5">
-                                    <div><div className="flex flex-wrap items-center gap-2"><strong className="text-gray-900">{item.name}</strong><span className={`rounded-full px-2 py-1 text-xs font-semibold ${item.active ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'}`}>{item.active ? 'ACTIVE' : 'DRAFT'}</span><span className="text-xs text-gray-500">{item.code} · v{item.version}</span></div>
-                                        <p className="mt-2 text-sm text-gray-600">{inr(item.offerPrice)} offer · {item.durationMonths} months · starts {item.effectiveFrom ? new Date(item.effectiveFrom).toLocaleDateString('en-IN') : '—'}</p>
-                                        <p className="mt-1 text-xs text-gray-500">{item.items?.map((entry) => `${entry.nameSnapshot} × ${entry.quantity}`).join(' · ') || 'No product details'}</p>
-                                        <p className="mt-1 text-xs text-gray-500">Change reason: {item.changeReason}</p>
+                                    <div className="flex-1">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <strong className="text-gray-900">{item.name}</strong>
+                                            <span className={`rounded-full px-2 py-1 text-xs font-semibold ${item.active ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'}`}>{item.active ? '✓ ACTIVE' : item.effectiveTo ? '✗ INACTIVE' : '📋 DRAFT'}</span>
+                                            <span className={`rounded px-2 py-1 text-xs font-semibold ${item.code === 'SILVER' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}`}>{item.code === 'SILVER' ? '🥈 Silver' : '🏆 Gold'} · v{item.version}</span>
+                                        </div>
+                                        <p className="mt-2 text-sm text-gray-600">
+                                            <strong>{inr(toDecimal(item.offerPrice))}</strong> offer (MRP: {inr(toDecimal(item.mrp))}) · <strong>{item.durationMonths}</strong> month{item.durationMonths > 1 ? 's' : ''} · Available from {item.effectiveFrom ? new Date(item.effectiveFrom).toLocaleDateString('en-IN') : '—'}
+                                        </p>
+                                        <div className="mt-3 rounded-lg bg-gray-50 p-3">
+                                            <p className="text-xs font-semibold text-gray-700 mb-2">📦 Package Contents (Slot Configuration):</p>
+                                            <div className="grid gap-2">
+                                                {item.items?.map((entry, idx) => (
+                                                    <div key={idx} className="flex items-center justify-between text-xs text-gray-600">
+                                                        <span>{entry.nameSnapshot}</span>
+                                                        <span className="font-semibold text-gray-900 bg-white px-2 py-1 rounded">× {entry.quantity}</span>
+                                                    </div>
+                                                )) || <p className="text-xs text-gray-500">No product details</p>}
+                                            </div>
+                                        </div>
+                                        <div className="mt-2 flex flex-wrap gap-4 text-xs text-gray-500">
+                                            <span>🎯 Daily Referrals: {item.dailyReferralCap}</span>
+                                            <span>🎥 Video Reward: ₹{toDecimal(item.videoReward).toFixed(0)}</span>
+                                            <span>👨‍⚕️ Doctor Sessions/Month: {item.doctorSessionsPerMonth}</span>
+                                        </div>
+                                        <p className="mt-2 text-xs text-gray-500">Change reason: <em>{item.changeReason}</em></p>
                                     </div>
-                                    {!item.active && <Button type="button" variant="outline" disabled={activatePackage.isPending || (item.effectiveFrom && new Date(item.effectiveFrom) > new Date())} onClick={() => {
+                                    {item.active ? <div className="grid min-w-56 gap-2">
+                                        {deactivation.packageId === item._id ? <>
+                                            <label className="grid gap-1 text-xs font-medium text-gray-700">Reason for deactivation
+                                                <textarea className="min-h-20 rounded-md border border-gray-300 p-2 text-sm" required minLength={5} maxLength={500} value={deactivation.reason} onChange={(event) => setDeactivation((current) => ({ ...current, reason: event.target.value }))} />
+                                            </label>
+                                            <div className="flex gap-2">
+                                                <Button type="button" variant="destructive" disabled={deactivatePackage.isPending || deactivation.reason.trim().length < 5} onClick={() => deactivatePackage.mutate({ packageId: item._id, reason: deactivation.reason.trim() })}>{deactivatePackage.isPending ? 'Deactivating…' : 'Confirm'}</Button>
+                                                <Button type="button" variant="outline" onClick={() => setDeactivation({ packageId: '', reason: '' })}>Cancel</Button>
+                                            </div>
+                                        </> : <Button type="button" variant="outline" onClick={() => setDeactivation({ packageId: item._id, reason: '' })}>Deactivate</Button>}
+                                    </div> : <Button type="button" variant="outline" disabled={activatePackage.isPending || (item.effectiveFrom && new Date(item.effectiveFrom) > new Date())} onClick={() => {
                                         if (window.confirm(`Activate ${item.name} v${item.version}? This replaces the currently active version for ${item.code}.`)) activatePackage.mutate(item._id);
                                     }}>Activate version</Button>}
                                 </article>

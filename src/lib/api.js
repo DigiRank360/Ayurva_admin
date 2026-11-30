@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { API_URL } from './constants';
+import { AFFILIATE_API_URL, API_URL } from './constants';
 
 const api = axios.create({
     baseURL: API_URL,
@@ -12,6 +12,10 @@ const api = axios.create({
 // Request interceptor to add token
 api.interceptors.request.use(
     (config) => {
+        const path = config.url || '';
+        if (path.startsWith('/affiliate/') || path.startsWith('/admin/affiliate-')) {
+            config.baseURL = AFFILIATE_API_URL;
+        }
         const token = localStorage.getItem('adminToken');
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;

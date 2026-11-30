@@ -77,6 +77,10 @@ export const adminAPI = {
         const response = await api.post(`/affiliate/admin/packages/${packageId}/activate`);
         return response.data;
     },
+    deactivateAffiliatePackage: async (packageId, reason) => {
+        const response = await api.post(`/affiliate/admin/packages/${packageId}/deactivate`, { reason });
+        return response.data;
+    },
     getAffiliateRiskQueue: async () => {
         const response = await api.get('/affiliate/admin/profiles/risk-review');
         return response.data;
