@@ -10,4 +10,12 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  server: {
+    port: 3002,
+    host: true,
+  },
+  preview: {
+    port: 3002,
+    host: true,
+  },
 })
