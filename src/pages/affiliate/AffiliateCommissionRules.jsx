@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 
 const initialForm = {
-    packageCode: 'SILVER',
+    packageCode: '',
     ratePercent: '',
     commissionBase: '',
     settlementDays: '',
@@ -19,6 +19,7 @@ export default function AffiliateCommissionRules() {
     const queryClient = useQueryClient();
     const [form, setForm] = useState(initialForm);
     const rulesQuery = useQuery({ queryKey: ['affiliateCommissionRules'], queryFn: adminAPI.getAffiliateCommissionRules });
+    const packagesQuery = useQuery({ queryKey: ['affiliatePackages'], queryFn: adminAPI.getAffiliatePackages });
     const createRule = useMutation({
         mutationFn: adminAPI.createAffiliateCommissionRule,
         onSuccess: async () => {
@@ -30,7 +31,7 @@ export default function AffiliateCommissionRules() {
         mutationFn: adminAPI.activateAffiliateCommissionRule,
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ['affiliateCommissionRules'] }),
     });
-    const error = rulesQuery.error || createRule.error || activateRule.error;
+    const error = rulesQuery.error || packagesQuery.error || createRule.error || activateRule.error;
 
     const submit = (event) => {
         event.preventDefault();
@@ -42,6 +43,7 @@ export default function AffiliateCommissionRules() {
     };
 
     const rules = rulesQuery.data || [];
+    const packageCodes = [...new Set((packagesQuery.data || []).map((item) => item.code))].sort();
 
     return <div className="mx-auto max-w-7xl space-y-6 pb-10">
         <header>
@@ -60,7 +62,7 @@ export default function AffiliateCommissionRules() {
             <CardContent>
                 <form className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={submit}>
                     <label className="grid gap-1 text-sm font-medium text-gray-700">Package tier
-                        <select required className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm" value={form.packageCode} onChange={(event) => setForm({ ...form, packageCode: event.target.value })}><option value="SILVER">Silver</option><option value="GOLD">Gold</option></select>
+                        <select required className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm" value={form.packageCode} onChange={(event) => setForm({ ...form, packageCode: event.target.value })}><option value="">Select a package code</option>{packageCodes.map((code) => <option key={code} value={code}>{code}</option>)}</select>
                     </label>
                     <label className="grid gap-1 text-sm font-medium text-gray-700">Approved commission rate (%)
                         <Input required type="number" min="0" max="100" step="0.0001" value={form.ratePercent} onChange={(event) => setForm({ ...form, ratePercent: event.target.value })} placeholder="Enter approved rate" />

@@ -73,12 +73,20 @@ export const adminAPI = {
         const response = await api.post('/affiliate/admin/packages', payload);
         return response.data;
     },
+    createAffiliateQuickPackage: async (payload) => {
+        const response = await api.post('/affiliate/admin/packages/quick', payload);
+        return response.data;
+    },
     activateAffiliatePackage: async (packageId) => {
         const response = await api.post(`/affiliate/admin/packages/${packageId}/activate`);
         return response.data;
     },
     deactivateAffiliatePackage: async (packageId, reason) => {
         const response = await api.post(`/affiliate/admin/packages/${packageId}/deactivate`, { reason });
+        return response.data;
+    },
+    adjustAffiliatePackageStock: async (packageId, quantity, reason) => {
+        const response = await api.post(`/affiliate/admin/packages/${packageId}/stock`, { quantity, reason });
         return response.data;
     },
     getAffiliateRiskQueue: async () => {
